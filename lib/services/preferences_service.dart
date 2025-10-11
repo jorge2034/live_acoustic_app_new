@@ -33,7 +33,7 @@ class PreferencesService {
 
   /// Obtiene el modo de tema (system, light, dark)
   String get themeMode =>
-      _preferences?.getString(AppConstants.keyThemeMode) ?? 'system';
+      _preferences?.getString(AppConstants.keyThemeMode) ?? 'dark';
 
   /// Verifica si las notificaciones están habilitadas
   bool get notificationsEnabled =>
@@ -47,12 +47,14 @@ class PreferencesService {
 
   /// Guarda el volumen
   Future<bool> setVolume(double value) async {
-    return await _preferences?.setDouble(AppConstants.keyVolume, value) ?? false;
+    return await _preferences?.setDouble(AppConstants.keyVolume, value) ??
+        false;
   }
 
   /// Guarda la calidad de streaming
   Future<bool> setStreamQuality(String quality) async {
-    return await _preferences?.setString(AppConstants.keyStreamQuality, quality) ??
+    return await _preferences?.setString(
+            AppConstants.keyStreamQuality, quality) ??
         false;
   }
 

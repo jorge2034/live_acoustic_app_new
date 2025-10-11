@@ -3,7 +3,7 @@ library;
 
 class AppConstants {
   // Información de la app
-  static const String appName = 'Studio94 Radio';
+  static const String appName = 'Studio94';
   static const String appVersion = '1.0.0';
 
   // URLs de streaming (Aquí debes poner la URL real de Studio94)
@@ -15,13 +15,15 @@ class AppConstants {
       'https://radiostreambo.live:8010/radio.mp3'; // Calidad baja
 
   // URL de la API para obtener metadata de canciones
-  static const String metadataApiUrl = 'https://radiostreambo.live/api/nowplaying/studio94';
+  static const String metadataApiUrl =
+      'https://radiostreambo.live/api/nowplaying/studio94';
   static const String programsApiUrl = 'https://api.studio94.com/programs';
   static const String newsApiUrl = 'https://api.studio94.com/news';
 
   // Redes sociales
-  static const String websiteUrl = 'https://studio94.com';
-  static const String facebookUrl = 'https://facebook.com/studio94';
+  static const String websiteUrl = 'https://www.studio94.com.bo/';
+  static const String facebookUrl =
+      'https://www.facebook.com/STUDIO94FMBOLIVIA/';
   static const String instagramUrl = 'https://instagram.com/studio94';
   static const String twitterUrl = 'https://twitter.com/studio94';
   static const String whatsappNumber = '+1234567890';
