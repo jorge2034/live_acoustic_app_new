@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_html/flutter_html.dart';
 import '../providers/radio_provider.dart';
 import '../constants/app_colors.dart';
 import '../models/news_item.dart';
@@ -104,56 +105,136 @@ class _NewsScreenState extends State<NewsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.03),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : Colors.black.withOpacity(0.05)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.1) : Colors.black.withOpacity(0.05),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black.withOpacity(0.3) : Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(20),
           onTap: () => _showNewsDetails(news),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (news.imageUrl != null)
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-                  child: CachedNetworkImage(
-                    imageUrl: news.imageUrl!,
-                    height: 180,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(height: 180, color: Colors.grey.shade800),
-                    errorWidget: (context, url, error) => Container(height: 180, color: Colors.grey.shade800, child: const Icon(Icons.image, size: 60)),
-                  ),
+              if (news.image != null)
+                Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                      child: CachedNetworkImage(
+                        imageUrl: news.image!,
+                        height: 200,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => Container(
+                          height: 200,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: isDark
+                                  ? [Colors.grey.shade900, Colors.grey.shade800]
+                                  : [Colors.grey.shade200, Colors.grey.shade300],
+                            ),
+                          ),
+                        ),
+                        errorWidget: (context, url, error) => Container(
+                          height: 200,
+                          color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+                          child: Icon(
+                            Icons.image_not_supported,
+                            size: 60,
+                            color: isDark ? Colors.grey.shade600 : Colors.grey.shade500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.highlightDark.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          news.category,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (news.category != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: AppColors.highlightDark.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
-                        child: Text(news.category!, style: const TextStyle(fontSize: 11, color: AppColors.highlightDark, fontWeight: FontWeight.bold)),
+                    Text(
+                      news.title,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                        height: 1.3,
                       ),
-                    const SizedBox(height: 8),
-                    Text(news.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight), maxLines: 2, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 8),
-                    Text(news.content, style: TextStyle(fontSize: 14, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight), maxLines: 3, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 12),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      news.plainTextContent,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                        height: 1.5,
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 14),
                     Row(
                       children: [
-                        Icon(Icons.access_time, size: 14, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
-                        const SizedBox(width: 4),
-                        Text(news.formattedDate, style: TextStyle(fontSize: 12, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
-                        if (news.author != null) ...[
-                          const SizedBox(width: 16),
-                          Icon(Icons.person, size: 14, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
-                          const SizedBox(width: 4),
-                          Text(news.author!, style: TextStyle(fontSize: 12, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
-                        ],
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 16,
+                          color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          news.formattedDate,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 14,
+                          color: AppColors.highlightDark,
+                        ),
                       ],
                     ),
                   ],
@@ -179,36 +260,184 @@ class _NewsScreenState extends State<NewsScreen> {
           maxChildSize: 0.95,
           builder: (context, scrollController) {
             return Container(
-              decoration: BoxDecoration(color: isDark ? AppColors.secondaryDark : AppColors.secondaryLight, borderRadius: const BorderRadius.vertical(top: Radius.circular(20))),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.secondaryDark : AppColors.secondaryLight,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
               child: ListView(
                 controller: scrollController,
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(0),
                 children: [
-                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: isDark ? Colors.white.withOpacity(0.3) : Colors.black.withOpacity(0.3), borderRadius: BorderRadius.circular(2)))),
-                  const SizedBox(height: 24),
-                  if (news.imageUrl != null) ...[
-                    ClipRRect(borderRadius: BorderRadius.circular(15), child: CachedNetworkImage(imageUrl: news.imageUrl!, height: 200, width: double.infinity, fit: BoxFit.cover)),
-                    const SizedBox(height: 24),
-                  ],
-                  if (news.category != null) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: AppColors.highlightDark.withOpacity(0.2), borderRadius: BorderRadius.circular(15)), child: Text(news.category!, style: const TextStyle(fontSize: 12, color: AppColors.highlightDark, fontWeight: FontWeight.bold))),
-                  const SizedBox(height: 12),
-                  Text(news.title, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight)),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Icon(Icons.access_time, size: 16, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
-                      const SizedBox(width: 6),
-                      Text(news.formattedDate, style: TextStyle(fontSize: 14, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
-                      if (news.author != null) ...[
-                        const SizedBox(width: 16),
-                        Icon(Icons.person, size: 16, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
-                        const SizedBox(width: 6),
-                        Text(news.author!, style: TextStyle(fontSize: 14, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
-                      ],
-                    ],
+                  // Drag handle
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 8),
+                    child: Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white.withOpacity(0.3) : Colors.black.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 24),
-                  Text(news.content, style: TextStyle(fontSize: 16, height: 1.6, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight)),
+                  // Image (full width without padding)
+                  if (news.image != null) ...[
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+                      child: CachedNetworkImage(
+                        imageUrl: news.image!,
+                        height: 250,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => Container(
+                          height: 250,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: isDark
+                                  ? [Colors.grey.shade900, Colors.grey.shade800]
+                                  : [Colors.grey.shade200, Colors.grey.shade300],
+                            ),
+                          ),
+                        ),
+                        errorWidget: (context, url, error) => Container(
+                          height: 250,
+                          color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+                          child: Icon(
+                            Icons.image_not_supported,
+                            size: 80,
+                            color: isDark ? Colors.grey.shade600 : Colors.grey.shade500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  // Content with padding
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Category badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: AppColors.highlightDark.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppColors.highlightDark.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            news.category,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.highlightDark,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Title
+                        Text(
+                          news.title,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Date
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.access_time_rounded,
+                              size: 18,
+                              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              news.formattedDate,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        // Divider
+                        Divider(
+                          color: isDark ? Colors.white.withOpacity(0.1) : Colors.black.withOpacity(0.1),
+                          thickness: 1,
+                        ),
+                        const SizedBox(height: 20),
+                        // HTML Content
+                        Html(
+                          data: news.body,
+                          style: {
+                            "body": Style(
+                              fontSize: FontSize(16),
+                              lineHeight: const LineHeight(1.7),
+                              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                              margin: Margins.zero,
+                              padding: HtmlPaddings.zero,
+                            ),
+                            "p": Style(
+                              fontSize: FontSize(16),
+                              lineHeight: const LineHeight(1.7),
+                              margin: Margins.only(bottom: 16),
+                            ),
+                            "h1": Style(
+                              fontSize: FontSize(24),
+                              fontWeight: FontWeight.bold,
+                              margin: Margins.only(top: 16, bottom: 12),
+                            ),
+                            "h2": Style(
+                              fontSize: FontSize(20),
+                              fontWeight: FontWeight.bold,
+                              margin: Margins.only(top: 14, bottom: 10),
+                            ),
+                            "h3": Style(
+                              fontSize: FontSize(18),
+                              fontWeight: FontWeight.bold,
+                              margin: Margins.only(top: 12, bottom: 8),
+                            ),
+                            "ul": Style(
+                              margin: Margins.only(bottom: 16),
+                              padding: HtmlPaddings.only(left: 20),
+                            ),
+                            "ol": Style(
+                              margin: Margins.only(bottom: 16),
+                              padding: HtmlPaddings.only(left: 20),
+                            ),
+                            "li": Style(
+                              margin: Margins.only(bottom: 8),
+                            ),
+                            "a": Style(
+                              color: AppColors.highlightDark,
+                              textDecoration: TextDecoration.underline,
+                            ),
+                          },
+                        ),
+                        const SizedBox(height: 40),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             );

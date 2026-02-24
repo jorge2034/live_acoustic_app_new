@@ -1,39 +1,45 @@
 /// Modelo de datos para un programa de radio
 class Program {
-  final String id;
-  final String name;
+  final int id;
+  final String title;
+  final String subtitle;
   final String description;
+  final String? image;
   final String host;
-  final String? imageUrl;
-  final String dayOfWeek; // Lunes, Martes, etc.
+  final List<String> days; // Días de la semana
   final String startTime; // HH:mm format
   final String endTime; // HH:mm format
-  final List<String>? tags; // géneros musicales, tipo de programa, etc.
+  final List<String> tags; // géneros musicales, tipo de programa, etc.
+  final bool isActive;
 
   Program({
     required this.id,
-    required this.name,
+    required this.title,
+    required this.subtitle,
     required this.description,
+    this.image,
     required this.host,
-    this.imageUrl,
-    required this.dayOfWeek,
+    required this.days,
     required this.startTime,
     required this.endTime,
-    this.tags,
+    required this.tags,
+    required this.isActive,
   });
 
   /// Crea una instancia de Program desde un JSON
   factory Program.fromJson(Map<String, dynamic> json) {
     return Program(
-      id: json['id']?.toString() ?? '',
-      name: json['name'] ?? 'Unknown Program',
+      id: json['id'] ?? 0,
+      title: json['title'] ?? 'Sin título',
+      subtitle: json['subtitle'] ?? '',
       description: json['description'] ?? '',
-      host: json['host'] ?? 'Unknown Host',
-      imageUrl: json['image_url'] ?? json['imageUrl'],
-      dayOfWeek: json['day_of_week'] ?? json['dayOfWeek'] ?? '',
-      startTime: json['start_time'] ?? json['startTime'] ?? '00:00',
-      endTime: json['end_time'] ?? json['endTime'] ?? '00:00',
-      tags: json['tags'] != null ? List<String>.from(json['tags']) : null,
+      image: json['image'],
+      host: json['host'] ?? 'Sin presentador',
+      days: json['days'] != null ? List<String>.from(json['days']) : [],
+      startTime: json['start_time'] ?? '00:00',
+      endTime: json['end_time'] ?? '00:00',
+      tags: json['tags'] != null ? List<String>.from(json['tags']) : [],
+      isActive: json['is_active'] ?? true,
     );
   }
 
@@ -41,30 +47,57 @@ class Program {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'name': name,
+      'title': title,
+      'subtitle': subtitle,
       'description': description,
+      'image': image,
       'host': host,
-      'image_url': imageUrl,
-      'day_of_week': dayOfWeek,
+      'days': days,
       'start_time': startTime,
       'end_time': endTime,
       'tags': tags,
+      'is_active': isActive,
     };
+  }
+
+  /// Obtiene los días formateados para mostrar
+  String get daysFormatted {
+    if (days.isEmpty) return 'Sin programación';
+    if (days.length == 7) return 'Todos los días';
+    if (days.length == 5 &&
+        days.contains('Lunes') &&
+        days.contains('Martes') &&
+        days.contains('Miércoles') &&
+        days.contains('Jueves') &&
+        days.contains('Viernes')) {
+      return 'Lunes a Viernes';
+    }
+    if (days.length == 2 && days.contains('Sábado') && days.contains('Domingo')) {
+      return 'Fines de semana';
+    }
+    return days.join(', ');
+  }
+
+  /// Obtiene el horario formateado
+  String get timeFormatted {
+    return '$startTime - $endTime';
   }
 
   /// Verifica si el programa está al aire en este momento
   bool get isLiveNow {
+    if (!isActive) return false;
+
     final now = DateTime.now();
     final currentDay = _getDayOfWeek(now.weekday);
 
-    if (currentDay != dayOfWeek) return false;
+    if (!days.contains(currentDay)) return false;
 
     final currentTime = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
     return currentTime.compareTo(startTime) >= 0 && currentTime.compareTo(endTime) <= 0;
   }
 
   String _getDayOfWeek(int weekday) {
-    const days = {
+    const daysMap = {
       1: 'Lunes',
       2: 'Martes',
       3: 'Miércoles',
@@ -73,12 +106,12 @@ class Program {
       6: 'Sábado',
       7: 'Domingo',
     };
-    return days[weekday] ?? '';
+    return daysMap[weekday] ?? '';
   }
 
   @override
   String toString() {
-    return 'Program(id: $id, name: $name, host: $host, day: $dayOfWeek, time: $startTime-$endTime)';
+    return 'Program(id: $id, title: $title, host: $host, days: ${days.join(", ")}, time: $startTime-$endTime)';
   }
 
   @override

@@ -4,6 +4,7 @@ import '../constants/app_constants.dart';
 import '../models/song.dart';
 import '../models/program.dart';
 import '../models/news_item.dart';
+import '../models/radio_config.dart';
 
 /// Servicio para consumir la API de Studio94
 class ApiService {
@@ -65,8 +66,16 @@ class ApiService {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        return data.map((json) => Program.fromJson(json)).toList();
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+        // La API retorna la estructura con 'data'
+        if (jsonResponse.containsKey('data')) {
+          final List<dynamic> data = jsonResponse['data'];
+          return data.map((json) => Program.fromJson(json)).toList();
+        } else {
+          print('Respuesta de API no tiene el formato esperado');
+          return _getDummyPrograms();
+        }
       } else {
         print('Error al obtener programas: ${response.statusCode}');
         return _getDummyPrograms();
@@ -78,16 +87,28 @@ class ApiService {
     }
   }
 
-  /// Obtiene la lista de noticias
-  Future<List<NewsItem>> getNews() async {
+  /// Obtiene la lista de noticias (con soporte para paginación)
+  Future<List<NewsItem>> getNews({int page = 1}) async {
     try {
-      final response = await http
-          .get(Uri.parse(AppConstants.newsApiUrl))
-          .timeout(const Duration(seconds: 10));
+      final url = page == 1
+          ? AppConstants.newsApiUrl
+          : '${AppConstants.newsApiUrl}?page=$page';
+
+      final response =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        return data.map((json) => NewsItem.fromJson(json)).toList();
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+        // La API retorna la estructura paginada con 'data', 'links' y 'meta'
+        if (jsonResponse.containsKey('data')) {
+          print('Response News: ${jsonResponse}');
+          final List<dynamic> data = jsonResponse['data'];
+          return data.map((json) => NewsItem.fromJson(json)).toList();
+        } else {
+          print('Respuesta de API no tiene el formato esperado');
+          return _getDummyNews();
+        }
       } else {
         print('Error al obtener noticias: ${response.statusCode}');
         return _getDummyNews();
@@ -96,6 +117,34 @@ class ApiService {
       print('Excepción al obtener noticias: $e');
       // Retornar noticias de ejemplo en caso de error
       return _getDummyNews();
+    }
+  }
+
+  /// Obtiene la configuración de la radio
+  Future<RadioConfig?> getConfig() async {
+    try {
+      final response = await http
+          .get(Uri.parse(AppConstants.configApiUrl))
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+        // La API retorna la estructura con 'data'
+        if (jsonResponse.containsKey('data')) {
+          final Map<String, dynamic> data = jsonResponse['data'];
+          return RadioConfig.fromJson(data);
+        } else {
+          print('Respuesta de API no tiene el formato esperado');
+          return null;
+        }
+      } else {
+        print('Error al obtener configuración: ${response.statusCode}');
+        return null;
+      }
+    } catch (e) {
+      print('Excepción al obtener configuración: $e');
+      return null;
     }
   }
 
@@ -114,95 +163,122 @@ class ApiService {
   List<Program> _getDummyPrograms() {
     return [
       Program(
-        id: '1',
-        name: 'Morning Vibes',
-        description: 'Comienza tu día con la mejor música',
+        id: 1,
+        title: 'Buenos Días Studio 94',
+        subtitle: 'El mejor inicio para tu día',
+        description:
+            'Despierta con energía y buena música. Noticias, entretenimiento y las mejores canciones para comenzar tu mañana.',
         host: 'DJ Carlos',
-        dayOfWeek: 'Lunes',
+        days: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
         startTime: '06:00',
         endTime: '10:00',
-        tags: ['Música', 'Mañana', 'Variado'],
+        tags: ['Música', 'Mañana', 'Noticias'],
+        isActive: true,
       ),
       Program(
-        id: '2',
-        name: 'Hits del Mediodía',
-        description: 'Los mejores éxitos del momento',
+        id: 2,
+        title: 'La Hora del Almuerzo',
+        subtitle: 'Música y diversión al mediodía',
+        description:
+            'Acompaña tu almuerzo con los mejores éxitos del momento y concursos exclusivos.',
         host: 'María Fernanda',
-        dayOfWeek: 'Lunes',
+        days: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
         startTime: '12:00',
         endTime: '14:00',
-        tags: ['Top Hits', 'Pop', 'Rock'],
+        tags: ['Top Hits', 'Pop', 'Concursos'],
+        isActive: true,
       ),
       Program(
-        id: '3',
-        name: 'Tarde Musical',
-        description: 'Música para acompañar tu tarde',
+        id: 3,
+        title: 'Tarde Musical',
+        subtitle: 'Los clásicos que nunca pasan de moda',
+        description:
+            'Disfruta de una selección especial de música clásica y éxitos inolvidables.',
         host: 'DJ Roberto',
-        dayOfWeek: 'Lunes',
+        days: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
         startTime: '15:00',
-        endTime: '19:00',
-        tags: ['Variado', 'Tarde'],
+        endTime: '18:00',
+        tags: ['Variado', 'Tarde', 'Clásicos'],
+        isActive: true,
       ),
       Program(
-        id: '4',
-        name: 'Night Sessions',
-        description: 'Las mejores sesiones de música electrónica',
+        id: 4,
+        title: 'Night Sessions',
+        subtitle: 'Las mejores sesiones nocturnas',
+        description: 'La mejor música electrónica y dance para tu noche.',
         host: 'DJ Alex',
-        dayOfWeek: 'Viernes',
+        days: ['Viernes', 'Sábado'],
         startTime: '22:00',
         endTime: '02:00',
         tags: ['Electrónica', 'Dance', 'Noche'],
+        isActive: true,
       ),
       Program(
-        id: '5',
-        name: 'Fines de Semana Retro',
-        description: 'Los clásicos que nunca pasan de moda',
+        id: 5,
+        title: 'Fin de Semana Musical',
+        subtitle: 'Música para disfrutar tu fin de semana',
+        description:
+            'Una programación especial con los éxitos más populares y música variada.',
         host: 'Laura Sánchez',
-        dayOfWeek: 'Sábado',
+        days: ['Sábado', 'Domingo'],
         startTime: '10:00',
         endTime: '14:00',
-        tags: ['Retro', 'Clásicos', '80s', '90s'],
+        tags: ['Retro', 'Clásicos', 'Variado'],
+        isActive: true,
       ),
     ];
   }
 
   List<NewsItem> _getDummyNews() {
+    final now = DateTime.now();
     return [
       NewsItem(
-        id: '1',
+        id: 1,
         title: 'Nuevo programa en Studio94',
-        content:
-            'Estamos emocionados de anunciar el lanzamiento de nuestro nuevo programa "Night Sessions" todos los viernes a las 10 PM.',
-        publishedAt: DateTime.now().subtract(const Duration(hours: 2)),
+        slug: 'nuevo-programa-en-studio94',
         category: 'Programación',
-        author: 'Equipo Studio94',
+        body:
+            '<p>Estamos emocionados de anunciar el lanzamiento de nuestro nuevo programa "Night Sessions" todos los viernes a las 10 PM.</p>',
+        publishedAt: now.subtract(const Duration(hours: 2)),
+        createdAt: now.subtract(const Duration(hours: 2)),
+        updatedAt: now.subtract(const Duration(hours: 2)),
+        isPublished: true,
       ),
       NewsItem(
-        id: '2',
+        id: 2,
         title: 'Entrevista exclusiva con artista internacional',
-        content:
-            'Esta semana tendremos una entrevista exclusiva con uno de los artistas más importantes de la escena musical actual.',
-        publishedAt: DateTime.now().subtract(const Duration(days: 1)),
+        slug: 'entrevista-exclusiva-con-artista-internacional',
         category: 'Entrevistas',
-        author: 'María Fernanda',
+        body:
+            '<p>Esta semana tendremos una entrevista exclusiva con uno de los artistas más importantes de la escena musical actual.</p>',
+        publishedAt: now.subtract(const Duration(days: 1)),
+        createdAt: now.subtract(const Duration(days: 1)),
+        updatedAt: now.subtract(const Duration(days: 1)),
+        isPublished: true,
       ),
       NewsItem(
-        id: '3',
+        id: 3,
         title: 'Concurso: Gana entradas para el concierto del año',
-        content:
-            'Participa en nuestro concurso y gana entradas VIP para el concierto más esperado del año. Escucha los detalles en nuestros programas.',
-        publishedAt: DateTime.now().subtract(const Duration(days: 2)),
+        slug: 'concurso-gana-entradas-para-el-concierto-del-ano',
         category: 'Concursos',
-        author: 'Equipo Studio94',
+        body:
+            '<p>Participa en nuestro concurso y gana entradas VIP para el concierto más esperado del año. Escucha los detalles en nuestros programas.</p>',
+        publishedAt: now.subtract(const Duration(days: 2)),
+        createdAt: now.subtract(const Duration(days: 2)),
+        updatedAt: now.subtract(const Duration(days: 2)),
+        isPublished: true,
       ),
       NewsItem(
-        id: '4',
+        id: 4,
         title: 'Top 10 canciones más pedidas de la semana',
-        content:
-            'Descubre cuáles fueron las canciones más solicitadas por nuestros oyentes durante esta semana.',
-        publishedAt: DateTime.now().subtract(const Duration(days: 3)),
+        slug: 'top-10-canciones-mas-pedidas-de-la-semana',
         category: 'Rankings',
-        author: 'DJ Carlos',
+        body:
+            '<p>Descubre cuáles fueron las canciones más solicitadas por nuestros oyentes durante esta semana.</p>',
+        publishedAt: now.subtract(const Duration(days: 3)),
+        createdAt: now.subtract(const Duration(days: 3)),
+        updatedAt: now.subtract(const Duration(days: 3)),
+        isPublished: true,
       ),
     ];
   }

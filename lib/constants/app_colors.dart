@@ -9,16 +9,18 @@ class AppColors {
   static const Color highlightDark = Color(0xFFe94560);
 
   // Colores principales - Light Theme
-  static const Color primaryLight = Color(0xFFf8f9fa);
-  static const Color secondaryLight = Color(0xFFe9ecef);
-  static const Color accentLight = Color(0xFFdee2e6);
-  static const Color highlightLight = Color(0xFFe94560);
+  static const Color primaryLight = Color(0xFFFFFFFF); // Blanco puro
+  static const Color secondaryLight =
+      Color(0xFFFFF0F0); // Blanco con tinte rosado
+  static const Color accentLight = Color(0xFFFFE6E6); // Rosa muy claro
+  static const Color highlightLight = Color(0xFFe94560); // Rojo principal
 
   // Colores de texto
   static const Color textPrimaryDark = Color(0xFFffffff);
   static const Color textSecondaryDark = Color(0xFFb0b3b8);
   static const Color textPrimaryLight = Color(0xFF1a1a2e);
-  static const Color textSecondaryLight = Color(0xFF6c757d);
+  static const Color textSecondaryLight =
+      Color(0xFFe94560); // Usando el rojo para textos secundarios
 
   // Colores de gradiente
   static const List<Color> gradientDark = [
@@ -28,9 +30,9 @@ class AppColors {
   ];
 
   static const List<Color> gradientLight = [
-    Color(0xFFf8f9fa),
-    Color(0xFFe9ecef),
-    Color(0xFFdee2e6),
+    Color(0xFFFFFFFF), // Blanco puro
+    Color(0xFFFFF0F0), // Blanco rosado
+    Color(0xFFFFE6E6), // Rosa muy claro
   ];
 
   // Colores para el ecualizador

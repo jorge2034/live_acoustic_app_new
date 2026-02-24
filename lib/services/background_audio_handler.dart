@@ -32,16 +32,27 @@ class BackgroundAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> play() async {
     try {
+      print('🎶 [BackgroundAudioHandler] play() llamado');
+      print('🎶 [BackgroundAudioHandler] _currentStreamUrl: $_currentStreamUrl');
+      print('🎶 [BackgroundAudioHandler] processingState: ${_audioPlayer.processingState}');
+      
       if (_currentStreamUrl != null) {
         if (_audioPlayer.processingState == ProcessingState.idle ||
             _audioPlayer.processingState == ProcessingState.completed) {
+          print('🎶 [BackgroundAudioHandler] Configurando URL: $_currentStreamUrl');
           await _audioPlayer.setUrl(_currentStreamUrl!);
+          print('✅ [BackgroundAudioHandler] URL configurada');
         }
+        print('🎶 [BackgroundAudioHandler] Iniciando reproducción...');
         await _audioPlayer.play();
+        print('✅ [BackgroundAudioHandler] Reproducción iniciada');
         _broadcastState();
+      } else {
+        print('❌ [BackgroundAudioHandler] _currentStreamUrl es null!');
       }
     } catch (e) {
-      print('Error al reproducir en segundo plano: $e');
+      print('❌ [BackgroundAudioHandler] Error al reproducir: $e');
+      print('❌ [BackgroundAudioHandler] Stack trace: ${StackTrace.current}');
     }
   }
 
@@ -139,3 +150,5 @@ class BackgroundAudioHandler extends BaseAudioHandler with SeekHandler {
     await _audioPlayer.dispose();
   }
 }
+
+

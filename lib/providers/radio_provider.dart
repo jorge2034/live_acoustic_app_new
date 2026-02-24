@@ -4,6 +4,7 @@ import '../constants/app_constants.dart';
 import '../models/song.dart';
 import '../models/program.dart';
 import '../models/news_item.dart';
+import '../models/radio_config.dart';
 import '../services/audio_service.dart';
 import '../services/api_service.dart';
 import '../services/preferences_service.dart';
@@ -26,9 +27,11 @@ class RadioProvider with ChangeNotifier {
   // Datos
   List<Program> _programs = [];
   List<NewsItem> _news = [];
+  RadioConfig? _config;
   bool _isLoadingPrograms = false;
   bool _isLoadingNews = false;
   bool _isLoadingSong = false;
+  bool _isLoadingConfig = false;
 
   // Temporizador
   int? _sleepTimerMinutes;
@@ -51,9 +54,11 @@ class RadioProvider with ChangeNotifier {
   String get streamQuality => _streamQuality;
   List<Program> get programs => _programs;
   List<NewsItem> get news => _news;
+  RadioConfig? get config => _config;
   bool get isLoadingPrograms => _isLoadingPrograms;
   bool get isLoadingNews => _isLoadingNews;
   bool get isLoadingSong => _isLoadingSong;
+  bool get isLoadingConfig => _isLoadingConfig;
   int? get sleepTimerMinutes => _sleepTimerMinutes;
   Set<String> get favorites => _favorites;
   String get language => _language;
@@ -67,6 +72,9 @@ class RadioProvider with ChangeNotifier {
 
   /// Inicializa el provider
   Future<void> initialize() async {
+    // Esperar un poco para asegurarse de que Flutter esté completamente inicializado
+    await Future.delayed(const Duration(milliseconds: 100));
+    
     // Inicializar servicios
     await _audioService.initialize();
     _preferencesService = await PreferencesService.getInstance();
@@ -105,6 +113,7 @@ class RadioProvider with ChangeNotifier {
     _websocketService.connect();
 
     // Cargar datos iniciales
+    await loadConfig();
     // await loadPrograms();
     // await loadNews();
   }
@@ -187,7 +196,6 @@ class RadioProvider with ChangeNotifier {
     notifyListeners();
   }
 
-
   /// Carga la lista de programas
   Future<void> loadPrograms() async {
     _isLoadingPrograms = true;
@@ -216,6 +224,32 @@ class RadioProvider with ChangeNotifier {
       _isLoadingNews = false;
       notifyListeners();
     }
+  }
+
+  /// Carga la configuración de la radio
+  Future<void> loadConfig() async {
+    _isLoadingConfig = true;
+    notifyListeners();
+
+    try {
+      _config = await _apiService.getConfig();
+
+      // Actualizar la URL de streaming en el AudioService si se obtuvo configuración
+      if (_config != null && _config!.streamingUrl.isNotEmpty) {
+        await _audioService.updateStreamingUrl(_config!.streamingUrl);
+        print('URL de streaming actualizada: ${_config!.streamingUrl}');
+      }
+    } catch (e) {
+      print('Error al cargar configuración: $e');
+    } finally {
+      _isLoadingConfig = false;
+      notifyListeners();
+    }
+  }
+
+  /// Obtiene la URL de streaming actual (de la config o del fallback)
+  String get streamUrl {
+    return _config?.streamingUrl ?? AppConstants.streamUrlHigh;
   }
 
   /// Agrega o quita una canción de favoritos

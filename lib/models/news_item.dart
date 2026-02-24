@@ -1,38 +1,48 @@
 /// Modelo de datos para una noticia o novedad
 class NewsItem {
-  final String id;
+  final int id;
   final String title;
-  final String content;
-  final String? imageUrl;
+  final String slug;
+  final String category;
+  final String body; // HTML content
+  final String? image;
+  final bool isPublished;
   final DateTime publishedAt;
-  final String? category;
-  final String? author;
-  final String? url; // URL externa si es necesario
+  final DateTime createdAt;
+  final DateTime updatedAt;
 
   NewsItem({
     required this.id,
     required this.title,
-    required this.content,
-    this.imageUrl,
+    required this.slug,
+    required this.category,
+    required this.body,
+    this.image,
+    required this.isPublished,
     required this.publishedAt,
-    this.category,
-    this.author,
-    this.url,
+    required this.createdAt,
+    required this.updatedAt,
   });
 
   /// Crea una instancia de NewsItem desde un JSON
   factory NewsItem.fromJson(Map<String, dynamic> json) {
     return NewsItem(
-      id: json['id']?.toString() ?? '',
-      title: json['title'] ?? 'Untitled',
-      content: json['content'] ?? '',
-      imageUrl: json['image_url'] ?? json['imageUrl'],
+      id: json['id'] ?? 0,
+      title: json['title'] ?? 'Sin título',
+      slug: json['slug'] ?? '',
+      category: json['category'] ?? 'Noticias',
+      body: json['body'] ?? '',
+      image: json['image'],
+      isPublished: json['is_published'] ?? true,
       publishedAt: json['published_at'] != null
           ? DateTime.parse(json['published_at'])
           : DateTime.now(),
-      category: json['category'],
-      author: json['author'],
-      url: json['url'],
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : DateTime.now(),
+      updatedAt: json['updated_at'] != null
+          ? DateTime.parse(json['updated_at'])
+          : DateTime.now(),
     );
   }
 
@@ -41,13 +51,28 @@ class NewsItem {
     return {
       'id': id,
       'title': title,
-      'content': content,
-      'image_url': imageUrl,
-      'published_at': publishedAt.toIso8601String(),
+      'slug': slug,
       'category': category,
-      'author': author,
-      'url': url,
+      'body': body,
+      'image': image,
+      'is_published': isPublished,
+      'published_at': publishedAt.toIso8601String(),
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
     };
+  }
+
+  /// Extrae el texto plano del HTML body (para vista previa)
+  String get plainTextContent {
+    if (body.isEmpty) return '';
+    // Remove HTML tags
+    return body
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .trim();
   }
 
   /// Obtiene una fecha formateada de forma amigable
@@ -74,7 +99,7 @@ class NewsItem {
 
   @override
   String toString() {
-    return 'NewsItem(id: $id, title: $title, publishedAt: $publishedAt)';
+    return 'NewsItem(id: $id, title: $title, category: $category, publishedAt: $publishedAt)';
   }
 
   @override

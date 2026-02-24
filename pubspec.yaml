@@ -40,6 +40,7 @@ dependencies:
   # Audio streaming
   just_audio: ^0.9.39
   audio_service: ^0.18.15
+  audio_session: ^0.1.21
 
   # State management
   provider: ^6.1.2
@@ -70,6 +71,7 @@ dependencies:
   cached_network_image: ^3.3.1
   shimmer: ^3.0.0
   marquee: ^2.2.3
+  flutter_html: ^3.0.0-beta.2
 
   # Notifications
   flutter_local_notifications: ^17.1.2
@@ -93,6 +95,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+
+  change_app_package_name: ^1.5.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

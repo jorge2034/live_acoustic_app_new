@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:studio94/constants/app_constants.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models/song.dart';
 
@@ -25,8 +26,8 @@ class WebSocketService {
   static const _reconnectDelay = Duration(seconds: 5);
 
   // URL del WebSocket
-  static const _wsUrl = 'wss://radiostreambo.live/api/live/nowplaying/websocket';
-  static const _stationId = 'studio94';
+  static const _wsUrl = AppConstants.websocketUrl;
+  static const _stationId = AppConstants.websocketStationId;
 
   WebSocketService._();
 
@@ -92,7 +93,6 @@ class WebSocketService {
         },
         cancelOnError: false, // No cancelar en error, solo loguear
       );
-
     } catch (e, stackTrace) {
       print('Error al conectar WebSocket: $e');
       print('StackTrace: $stackTrace');
@@ -111,9 +111,7 @@ class WebSocketService {
     try {
       // Formato correcto según documentación de AzuraCast
       final subscription = {
-        'subs': {
-          'station:$_stationId': {}
-        }
+        'subs': {'station:$_stationId': {}}
       };
 
       _channel!.sink.add(json.encode(subscription));
@@ -233,12 +231,16 @@ class WebSocketService {
 
       // Crear objeto Song
       final song = Song(
-        id: songData['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        id: songData['id']?.toString() ??
+            DateTime.now().millisecondsSinceEpoch.toString(),
         title: songData['title'] ?? songData['text'] ?? 'Studio94 Radio',
-        artist: songData['artist']?.toString().replaceAll('Now On Air: ', '') ?? 'En Vivo',
+        artist: songData['artist']?.toString().replaceAll('Now On Air: ', '') ??
+            'En Vivo',
         albumArt: songData['art'],
-        playedAt: nowPlaying.containsKey('played_at') && nowPlaying['played_at'] != null
-            ? DateTime.fromMillisecondsSinceEpoch(nowPlaying['played_at'] * 1000)
+        playedAt: nowPlaying.containsKey('played_at') &&
+                nowPlaying['played_at'] != null
+            ? DateTime.fromMillisecondsSinceEpoch(
+                nowPlaying['played_at'] * 1000)
             : DateTime.now(),
       );
 

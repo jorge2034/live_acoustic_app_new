@@ -49,6 +49,8 @@
 		<array>
 			<string>audio</string>
 		</array>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Esta aplicación requiere acceso al micrófono para funciones de audio. Aunque Studio94 Radio es una aplicación de streaming que solo reproduce audio, algunas librerías de audio requieren este permiso para funcionar correctamente.</string>
 		<key>NSAppTransportSecurity</key>
 		<dict>
 			<key>NSAllowsArbitraryLoads</key>

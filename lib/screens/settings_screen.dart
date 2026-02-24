@@ -31,13 +31,6 @@ class SettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: Icon(Icons.arrow_back,
-                          color: isDark
-                              ? AppColors.textPrimaryDark
-                              : AppColors.textPrimaryLight),
-                      onPressed: () => Navigator.pop(context),
-                    ),
                     Text('Configuración',
                         style: TextStyle(
                             fontSize: 24,
@@ -106,22 +99,105 @@ class SettingsScreen extends StatelessWidget {
                         title: 'Versión',
                         subtitle: AppConstants.appVersion),
                     const SizedBox(height: 12),
-                    _buildSettingCard(context, isDark,
-                        icon: Icons.web,
-                        title: 'Sitio Web',
-                        subtitle: 'studio94.com.bo',
-                        onTap: () => _launchURL(AppConstants.websiteUrl)),
-                    const SizedBox(height: 12),
+
+                    // Información de contacto
+                    if (radioProvider.config != null) ...[
+                      _buildSectionTitle('Contacto', isDark),
+                      if (radioProvider.config!.contact.website != null)
+                        _buildSettingCard(context, isDark,
+                            icon: Icons.web,
+                            title: 'Sitio Web',
+                            subtitle: radioProvider.config!.contact.website!
+                                .replaceAll('https://', '')
+                                .replaceAll('http://', ''),
+                            onTap: () => _launchURL(
+                                radioProvider.config!.contact.website!)),
+                      const SizedBox(height: 12),
+                      if (radioProvider.config!.contact.email != null)
+                        _buildSettingCard(context, isDark,
+                            icon: Icons.email,
+                            title: 'Email',
+                            subtitle: radioProvider.config!.contact.email!,
+                            onTap: () => _launchURL(
+                                'mailto:${radioProvider.config!.contact.email!}')),
+                      const SizedBox(height: 12),
+                      if (radioProvider.config!.contact.phone != null)
+                        _buildSettingCard(context, isDark,
+                            icon: Icons.phone,
+                            title: 'Teléfono',
+                            subtitle: radioProvider.config!.contact.phone!,
+                            onTap: () => _launchURL(
+                                'tel:${radioProvider.config!.contact.phone!}')),
+                      const SizedBox(height: 12),
+                      if (radioProvider.config!.contact.address != null)
+                        _buildSettingCard(context, isDark,
+                            icon: Icons.location_on,
+                            title: 'Dirección',
+                            subtitle: radioProvider.config!.contact.address!),
+                      const SizedBox(height: 12),
+                    ],
 
                     // Redes sociales
                     _buildSectionTitle('Redes Sociales', isDark),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _buildSocialButton(context, Icons.facebook,
-                            () => _launchURL(AppConstants.facebookUrl)),
-                      ],
-                    ),
+                    if (radioProvider.config != null)
+                      Wrap(
+                        alignment: WrapAlignment.spaceEvenly,
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          if (radioProvider.config!.socialMedia.facebook != null)
+                            _buildSocialButton(
+                                context,
+                                Icons.facebook,
+                                () => _launchURL(
+                                    radioProvider.config!.socialMedia.facebook!)),
+                          if (radioProvider.config!.contact.whatsapp != null)
+                            _buildSocialButton(
+                                context,
+                                Icons.phone,
+                                () => _launchURL(
+                                    'https://wa.me/${radioProvider.config!.contact.whatsapp!.replaceAll('+', '').replaceAll(' ', '')}')),
+                          if (radioProvider.config!.socialMedia.instagram != null)
+                            _buildSocialButton(
+                                context,
+                                Icons.camera_alt,
+                                () => _launchURL(
+                                    radioProvider.config!.socialMedia.instagram!)),
+                          if (radioProvider.config!.socialMedia.twitter != null)
+                            _buildSocialButton(
+                                context,
+                                Icons.alternate_email,
+                                () => _launchURL(
+                                    radioProvider.config!.socialMedia.twitter!)),
+                          if (radioProvider.config!.socialMedia.youtube != null)
+                            _buildSocialButton(
+                                context,
+                                Icons.play_circle_outline,
+                                () => _launchURL(
+                                    radioProvider.config!.socialMedia.youtube!)),
+                          if (radioProvider.config!.socialMedia.tiktok != null)
+                            _buildSocialButton(
+                                context,
+                                Icons.music_note,
+                                () => _launchURL(
+                                    radioProvider.config!.socialMedia.tiktok!)),
+                        ],
+                      )
+                    else
+                      // Fallback a las constantes si no hay configuración
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _buildSocialButton(context, Icons.facebook,
+                              () => _launchURL(AppConstants.facebookUrl)),
+                          _buildSocialButton(context, Icons.phone,
+                              () => _launchURL(AppConstants.whatsappNumber)),
+                          _buildSocialButton(context, Icons.camera_alt,
+                              () => _launchURL(AppConstants.instagramUrl)),
+                          _buildSocialButton(context, Icons.alternate_email,
+                              () => _launchURL(AppConstants.twitterUrl)),
+                        ],
+                      ),
                     const SizedBox(height: 40),
 
                     // Footer - Firma

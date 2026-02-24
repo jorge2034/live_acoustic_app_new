@@ -17,6 +17,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  /// Ancho máximo del bloque del reproductor (en tablet no se estira más)
+  static const double _maxPlayerWidth = 420;
+
   @override
   Widget build(BuildContext context) {
     final radioProvider = Provider.of<RadioProvider>(context);
@@ -34,45 +37,26 @@ class _HomeScreenState extends State<HomeScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // AppBar personalizado
               _buildAppBar(context, isDark),
-
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 20),
-
-                      // Logo o imagen de la emisora
-                      // _buildStationLogo(context),
-
-                      // const SizedBox(height: 40),
-
-                      // Información de la canción actual
-                      _buildSongInfo(radioProvider, isDark),
-
-                      const SizedBox(height: 20),
-
-                      // Ecualizador / Animación
-                      _buildEqualizerSection(radioProvider),
-                      const SizedBox(height: 20),
-
-                      // Controles principales
-                      _buildMainControls(radioProvider, isDark),
-
-                      const SizedBox(height: 20),
-
-                      // Control de volumen
-                      _buildVolumeControl(radioProvider, isDark),
-
-                      const SizedBox(height: 20),
-
-                      // // Botones secundarios (temporizador, compartir, favorito)
-                      // _buildSecondaryActions(context, radioProvider, isDark),
-
-                      // const SizedBox(height: 20),
-                    ],
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _maxPlayerWidth),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: 20),
+                          _buildSongInfo(radioProvider, isDark),
+                          const SizedBox(height: 30),
+                          _buildEqualizerSection(radioProvider),
+                          const SizedBox(height: 30),
+                          _buildMainControls(radioProvider, isDark),
+                          const SizedBox(height: 40),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -91,6 +75,14 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Stack(
         alignment: Alignment.center,
         children: [
+          // Logo
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(AppConstants.appLogo, width: 35, height: 35),
+            ),
+          ),
           // Título centrado
           Center(
             child: Text(
@@ -211,112 +203,431 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildSongInfo(RadioProvider radioProvider, bool isDark) {
     final song = radioProvider.currentSong;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.black.withOpacity(0.03),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.1)
-              : Colors.black.withOpacity(0.05),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 500),
+      transitionBuilder: (Widget child, Animation<double> animation) {
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.1),
+              end: Offset.zero,
+            ).animate(CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            )),
+            child: child,
+          ),
+        );
+      },
+      child: Container(
+        key: ValueKey(song?.id ?? 'empty'),
+        margin: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    Colors.white.withOpacity(0.08),
+                    Colors.white.withOpacity(0.03),
+                  ]
+                : [
+                    Colors.white.withOpacity(0.9),
+                    Colors.white.withOpacity(0.6),
+                  ],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withOpacity(0.15)
+                : Colors.white.withOpacity(0.5),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark
+                  ? Colors.black.withOpacity(0.3)
+                  : AppColors.highlightDark.withOpacity(0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: AppColors.highlightDark.withOpacity(0.05),
+              blurRadius: 40,
+              offset: const Offset(0, 16),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            // Portada del álbum con efectos mejorados
+            if (song?.albumArt != null)
+              _buildAlbumArt(song!.albumArt ?? AppConstants.appLogo, isDark)
+            else
+              _buildDefaultAlbumArt(isDark),
+
+            const SizedBox(height: 16),
+
+            // Separador decorativo
+            _buildDivider(isDark),
+
+            const SizedBox(height: 12),
+
+            // Título de la canción
+            radioProvider.isLoadingSong
+                ? _buildLoadingShimmer(180, 24, isDark)
+                : _buildAnimatedText(
+                    text: song?.title ?? 'Studio94 Radio',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? AppColors.textPrimaryDark
+                          : AppColors.textPrimaryLight,
+                      letterSpacing: 0.3,
+                      height: 1.2,
+                    ),
+                    maxWidth: MediaQuery.of(context).size.width - 80,
+                  ),
+
+            const SizedBox(height: 8),
+
+            // Artista con ícono
+            radioProvider.isLoadingSong
+                ? _buildLoadingShimmer(130, 18, isDark)
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.person_rounded,
+                        size: 16,
+                        color: AppColors.highlightDark.withOpacity(0.8),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: _buildAnimatedText(
+                          text: song?.artist ?? 'En Vivo',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondaryLight,
+                            letterSpacing: 0.2,
+                          ),
+                          maxWidth: MediaQuery.of(context).size.width - 120,
+                        ),
+                      ),
+                    ],
+                  ),
+
+            const SizedBox(height: 10),
+
+            // Badge "En vivo" o "Ahora Sonando"
+            _buildLiveBadge(radioProvider.isPlaying, isDark),
+          ],
         ),
       ),
-      child: Column(
-        children: [
-          // Portada del álbum
-          if (song?.albumArt != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: CachedNetworkImage(
-                imageUrl: song!.albumArt!,
-                width: 200,
-                height: 200,
+    );
+  }
+
+  Widget _buildAlbumArt(String imageUrl, bool isDark) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: 0.8 + (0.2 * value),
+          child: Opacity(
+            opacity: value,
+            child: child,
+          ),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.highlightDark.withOpacity(0.3),
+              blurRadius: 30,
+              spreadRadius: 0,
+              offset: const Offset(0, 10),
+            ),
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 20,
+              spreadRadius: -5,
+              offset: const Offset(0, 15),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              CachedNetworkImage(
+                imageUrl: imageUrl,
+                width: 160,
+                height: 160,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Container(
-                  width: 200,
-                  height: 200,
-                  color: Colors.grey.shade800,
+                  width: 160,
+                  height: 160,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.highlightDark.withOpacity(0.3),
+                        AppColors.highlightLight.withOpacity(0.3),
+                      ],
+                    ),
+                  ),
                   child: const Center(
-                    child: CircularProgressIndicator(),
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
                   ),
                 ),
                 errorWidget: (context, url, error) => Container(
-                  width: 200,
-                  height: 200,
-                  color: Colors.grey.shade800,
-                  child: const Icon(Icons.music_note, size: 80),
-                ),
-              ),
-            ),
-
-          if (song?.albumArt != null) const SizedBox(height: 20),
-
-          // Título de la canción
-          radioProvider.isLoadingSong
-              ? Container(
-                  width: 200,
-                  height: 26,
+                  width: 160,
+                  height: 160,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.1)
-                        : Colors.black.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Center(
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation(
-                          isDark
-                              ? AppColors.textSecondaryDark
-                              : AppColors.textSecondaryLight,
-                        ),
-                      ),
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.highlightDark.withOpacity(0.5),
+                        AppColors.highlightLight.withOpacity(0.5),
+                      ],
                     ),
                   ),
-                )
-              : _buildMarqueeText(
-                  text: song?.title ?? 'Studio94 Radio',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: isDark
-                        ? AppColors.textPrimaryDark
-                        : AppColors.textPrimaryLight,
+                  child: Icon(
+                    Icons.music_note_rounded,
+                    size: 60,
+                    color: Colors.white.withOpacity(0.8),
                   ),
-                  maxWidth: MediaQuery.of(context).size.width - 40,
                 ),
+              ),
+              // Overlay con brillo sutil
+              Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(0.2),
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.1),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-          const SizedBox(height: 8),
+  Widget _buildDefaultAlbumArt(bool isDark) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: 0.8 + (0.2 * value),
+          child: Opacity(opacity: value, child: child),
+        );
+      },
+      child: Container(
+        width: 160,
+        height: 160,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.highlightDark,
+              AppColors.highlightLight,
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.highlightDark.withOpacity(0.5),
+              blurRadius: 30,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Image.asset(
+            AppConstants.appLogo,
+            fit: BoxFit.cover,
+          ),
+        ),
+      ),
+    );
+  }
 
-          // Artista
-          radioProvider.isLoadingSong
-              ? Container(
-                  width: 150,
-                  height: 20,
+  Widget _buildDivider(bool isDark) {
+    return Container(
+      height: 2,
+      width: 60,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.transparent,
+            AppColors.highlightDark.withOpacity(0.5),
+            Colors.transparent,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+  }
+
+  Widget _buildLoadingShimmer(double width, double height, bool isDark) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 1500),
+      curve: Curves.easeInOut,
+      builder: (context, value, child) {
+        return Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(-1.0 + (2.0 * value), 0),
+              end: Alignment(1.0 + (2.0 * value), 0),
+              colors: [
+                isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.black.withOpacity(0.05),
+                isDark
+                    ? Colors.white.withOpacity(0.15)
+                    : Colors.black.withOpacity(0.15),
+                isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.black.withOpacity(0.05),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(8),
+          ),
+        );
+      },
+      onEnd: () {
+        setState(() {}); // Repetir la animación
+      },
+    );
+  }
+
+  Widget _buildAnimatedText({
+    required String text,
+    required TextStyle style,
+    required double maxWidth,
+  }) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOut,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 10 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: _buildMarqueeText(
+        text: text,
+        style: style,
+        maxWidth: maxWidth,
+      ),
+    );
+  }
+
+  Widget _buildLiveBadge(bool isPlaying, bool isDark) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isPlaying
+              ? [
+                  AppColors.highlightDark,
+                  AppColors.highlightLight,
+                ]
+              : [
+                  Colors.grey.withOpacity(0.3),
+                  Colors.grey.withOpacity(0.2),
+                ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: isPlaying
+            ? [
+                BoxShadow(
+                  color: AppColors.highlightDark.withOpacity(0.4),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : [],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isPlaying)
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: const Duration(milliseconds: 1000),
+              builder: (context, value, child) {
+                return Container(
+                  width: 6,
+                  height: 6,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.05)
-                        : Colors.black.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(4),
+                    shape: BoxShape.circle,
+                    color: Colors.white.withOpacity(0.5 + (0.5 * value)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.white.withOpacity(0.8 * value),
+                        blurRadius: 6,
+                        spreadRadius: 1,
+                      ),
+                    ],
                   ),
-                )
-              : _buildMarqueeText(
-                  text: song?.artist ?? 'En Vivo',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: isDark
-                        ? AppColors.textSecondaryDark
-                        : AppColors.textSecondaryLight,
-                  ),
-                  maxWidth: MediaQuery.of(context).size.width - 40,
-                ),
+                );
+              },
+              onEnd: () {
+                setState(() {}); // Repetir la animación
+              },
+            )
+          else
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.5),
+              ),
+            ),
+          const SizedBox(width: 6),
+          Text(
+            isPlaying ? '● EN VIVO' : 'DETENIDO',
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+              letterSpacing: 1.0,
+            ),
+          ),
         ],
       ),
     );
